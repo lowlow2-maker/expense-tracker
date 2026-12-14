@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e75480">
+<title>日常記帳</title>
+<style>
+:root{
+  --pink:#e75480; --pink-dark:#c73e68; --pink-soft:#fde7ef; --pink-bg:#fff5f8;
+  --ink:#3d2c33; --muted:#9a7b86; --line:#f3d3de; --green:#2e9e6b; --red:#d64545;
+  --amber:#e08a1e; --radius:16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0; font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  background:var(--pink-bg); color:var(--ink); padding:0 12px 40px; max-width:640px; margin:0 auto}
+header{position:sticky; top:0; z-index:10; background:linear-gradient(180deg,#fff5f8 85%,rgba(255,245,248,0));
+  padding:14px 2px 10px}
+h1{font-size:22px; margin:0; color:var(--pink-dark); display:flex; align-items:center; gap:8px}
+.eye{margin-left:auto; background:#fff; border:1px solid var(--line); border-radius:999px;
+  width:40px; height:40px; font-size:18px; cursor:pointer}
+.stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px}
+.stat{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:10px 8px; text-align:center}
+.stat .label{font-size:12px; color:var(--muted)}
+.stat .value{font-size:17px; font-weight:700; margin-top:2px; word-break:break-all}
+.monthbar{display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px}
+.monthbar button{background:#fff; border:1px solid var(--line); border-radius:999px; width:36px; height:36px; font-size:16px; cursor:pointer}
+.monthbar .m{font-size:17px; font-weight:700; min-width:110px; text-align:center}
+section{background:#fff; border:1px solid var(--line); border-radius:var(--radius); margin-top:14px; overflow:hidden}
+.sec-head{display:flex; align-items:center; gap:8px; padding:14px 16px; cursor:pointer; user-select:none}
+.sec-head h2{font-size:16px; margin:0; color:var(--pink-dark)}
+.sec-head .summary{margin-left:auto; font-size:13px; color:var(--muted); text-align:right}
+.sec-head .chev{color:var(--muted); transition:transform .2s}
+section.collapsed .chev{transform:rotate(-90deg)}
+section.collapsed .sec-body{display:none}
+.sec-body{padding:0 16px 16px}
+label{display:block; font-size:13px; color:var(--muted); margin:10px 0 4px}
+input,select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px;
+  font-size:16px; background:#fff; color:var(--ink)}
+.row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px}
+.btn{display:inline-block; background:var(--pink); color:#fff; border:none; border-radius:12px;
+  padding:12px 18px; font-size:16px; font-weight:700; cursor:pointer; width:100%; margin-top:14px}
+.btn:active{background:var(--pink-dark)}
+.btn.ghost{background:#fff; color:var(--pink-dark); border:1px solid var(--pink)}
+.btn.small{width:auto; padding:6px 12px; font-size:13px; margin-top:0; border-radius:999px}
+.btn.danger{background:#fff; color:var(--red); border:1px solid var(--red)}
+.chips{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px}
+.chip{border:1px solid var(--line); background:var(--pink-soft); border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer}
+.chip.on{background:var(--pink); color:#fff; border-color:var(--pink)}
+.preview{background:var(--pink-soft); border-radius:12px; padding:10px 12px; margin-top:12px; font-size:14px}
+.hidden{display:none !important}
+.date-group{font-size:13px; color:var(--muted); margin:16px 0 6px; font-weight:700}
+.item{border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px}
+.item .top{display:flex; align-items:baseline; gap:8px}
+.item .cat{font-weight:700}
+.item .amt{margin-left:auto; font-weight:700; white-space:nowrap}
+.item .meta{font-size:13px; color:var(--muted); margin-top:3px; line-height:1.5}
+.item .ops{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
+.badge{display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; vertical-align:middle}
+.badge.open{background:#fff3e0; color:var(--amber)}
+.badge.due{background:#fde7e7; color:var(--red)}
+.badge.paid{background:#e2f4ea; color:var(--green)}
+.badge.defer{background:var(--pink-soft); color:var(--pink-dark)}
+.bank{border:1px solid var(--line); border-radius:12px; margin-bottom:8px; overflow:hidden}
+.bank-head{display:flex; align-items:center; gap:8px; padding:12px; cursor:pointer}
+.bank-head .name{font-weight:700}
+.bank-head .due{margin-left:auto; text-align:right}
+.bank-head .due .v{font-weight:700}
+.bank-head .due .d{font-size:12px; color:var(--muted)}
+.bank-body{padding:0 12px 12px; font-size:14px}
+.kv{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--line)}
+.cycle{display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:13px}
+.cycle .amt{margin-left:auto; font-weight:700}
+.bar-row{margin:8px 0; font-size:14px}
+.bar-row .lab{display:flex; justify-content:space-between}
+.bar{height:10px; background:var(--pink-soft); border-radius:999px; margin-top:4px; overflow:hidden}
+.bar>i{display:block; height:100%; background:var(--pink); border-radius:999px}
+.empty{color:var(--muted); text-align:center; padding:18px 0; font-size:14px}
+.note{font-size:12px; color:var(--muted); line-height:1.6; margin-top:8px}
+.toggle3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:6px}
+.toggle3 button{border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 4px; font-size:14px; cursor:pointer}
+.toggle3 button.on{background:var(--pink); color:#fff; border-color:var(--pink); font-weight:700}
+footer{text-align:center; color:var(--muted); font-size:12px; margin-top:22px; line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐰 日常記帳 <button class="eye" id="eyeBtn" title="隱藏／顯示金額" aria-label="隱藏或顯示金額">👁️</button></h1>
+  <div class="stats">
+    <div class="stat"><div class="label">今日花費</div><div class="value" id="statToday">—</div></div>
+    <div class="stat"><div class="label" id="statMonthLabel">本月總計</div><div class="value" id="statMonth">—</div></div>
+    <div class="stat"><div class="label">每日平均</div><div class="value" id="statAvg">—</div></div>
+  </div>
+  <div class="monthbar">
+    <button id="prevMonth" aria-label="上個月">‹</button>
+    <div class="m" id="monthLabel"></div>
+    <button id="nextMonth" aria-label="下個月">›</button>
+  </div>
+</header>
+
+<section data-sec="add">
+  <div class="sec-head"><h2 id="addTitle">記一筆</h2><span class="summary"></span><span class="chev">▾</span></div>
+  <div class="sec-body">
+    <div class="row">
+      <div><label>金額</label><input id="exAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></div>
+      <div><label>幣別</label>
+        <select id="exCurrency"><option value="TWD">台幣 TWD</option><option value="JPY">日幣 JPY</option><option value="USD">美金 USD</option></select></div>
+    </div>
+    <div id="exRateWrap" class="hidden"><label>匯率（1 外幣 = 幾台幣）</label>
+      <input id="exRate" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="row">
+      <div><label>手續費方式</label>
+        <select id="exFeeType"><option value="percent">百分比 %</option><option value="fixed">固定金額（台幣）</option></select></div>
+      <div><label id="exFeeLabel">手續費 %</label><input id="exFeeValue" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+    </div>
+    <div class="chips" id="feeChips"></div>
+    <div class="row">
+      <div><label>分類</label><select id="exCategory"></select></div>
+      <div><label>日期</label><input id="exDate" type="date"></div>
+    </div>
+    <label>備註</label><input id="exNote" type="text" placeholder="例如：全家咖啡">
+    <div class="row">
+      <div><label>付款方式</label>
+        <select id="exPay"><option>現金</option><option>信用卡</option><option>其他</option></select></div>
+      <div id="exCompanyWrap" class="hidden"><label>信用卡公司</label><select id="exCompany"></select></div>
+    </div>
+    <div id="exCompanyCustomWrap" class="hidden"><label>自訂公司名稱</label><input id="exCompanyCustom" type="text"></div>
+    <div class="preview" id="exPreview"></div>
+    <button class="btn" id="exSubmit">記下來</button>
+    <button class="btn ghost hidden" id="exCancel">取消編輯</button>
+  </div>
+</section>
+
+<section data-sec="cards">
+  <div class="sec-head"><h2>信用卡繳費</h2><span class="summary" id="cardsSummary"></span><span class="chev">▾</span></div>
+  <div class="sec-body"><div id="cardsList"></div>
+    <p class="note">依繳費日期由近到遠排序，逾期未繳排最前。點銀行名稱展開細節，可設定結帳日／繳費日、標記已繳或標記回未繳。</p>
+  </div>
+</section>
+
+<section data-sec="recurring">
+  <div class="sec-head"><h2>每月週期性支出</h2><span class="summary" id="rcSummary"></span><span class="chev">▾</span></div>
+  <div class="sec-body">
+    <div id="rcList"></div>
+    <h3 id="rcFormTitle" style="font-size:15px;margin:16px 0 0;color:var(--pink-dark)">新增週期性支出</h3>
+    <label>名稱</label><input id="rcName" type="text" placeholder="例如：Netflix">
+    <div class="row">
+      <div><label>金額</label><input id="rcAmount" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div><label>幣別</label>
+        <select id="rcCurrency"><option value="TWD">台幣 TWD</option><option value="JPY">日幣 JPY</option><option value="USD">美金 USD</option></select></div>
+    </div>
+    <div id="rcRateWrap" class="hidden"><label>匯率（1 外幣 = 幾台幣）</label>
+      <input id="rcRate" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="row">
+      <div><label>手續費方式</label>
+        <select id="rcFeeType"><option value="percent">百分比 %</option><option value="fixed">固定金額（台幣）</option></select></div>
+      <div><label>手續費</label><input id="rcFeeValue" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>分類</label><select id="rcCategory"></select></div>
+      <div><label>每月幾號</label><input id="rcDay" type="number" min="1" max="31" value="1"></div>
+    </div>
+    <div class="row">
+      <div><label>付款方式</label>
+        <select id="rcPay"><option>現金</option><option>信用卡</option><option>其他</option></select></div>
+      <div id="rcCompanyWrap" class="hidden"><label>信用卡公司</label><select id="rcCompany"></select></div>
+    </div>
+    <div id="rcCompanyCustomWrap" class="hidden"><label>自訂公司名稱</label><input id="rcCompanyCustom" type="text"></div>
+    <div class="row">
+      <div><label>開始月份</label><input id="rcStart" type="month"></div>
+      <div><label>結束</label>
+        <select id="rcEndType"><option value="long">長期</option><option value="set">設定結束月份</option></select></div>
+    </div>
+    <div id="rcEndWrap" class="hidden"><label>結束月份</label><input id="rcEnd" type="month"></div>
+    <button class="btn" id="rcSubmit">新增週期性支出</button>
+    <button class="btn ghost hidden" id="rcCancel">取消編輯</button>
+    <p class="note">到期自動記入花費明細（31 日遇到 2 月記 28 日）；開始月份已到期會補記。暫停期間不補記；刪掉已記入的明細不會重新產生。修改週期性設定不會改已產生的明細。</p>
+  </div>
+</section>
+
+<section data-sec="breakdown">
+  <div class="sec-head"><h2>本月花在哪</h2><span class="summary" id="bdSummary"></span><span class="chev">▾</span></div>
+  <div class="sec-body">
+    <div id="bdList"></div>
+    <label>本月預算（台幣，空白表示不設）</label>
+    <div class="row">
+      <input id="budgetInput" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 20000">
+      <button class="btn small ghost" id="budgetSave" style="align-self:end;padding:11px">儲存預算</button>
+    </div>
+    <div id="budgetInfo" class="preview hidden"></div>
+  </div>
+</section>
+
+<section data-sec="list">
+  <div class="sec-head"><h2>花費明細</h2><span class="summary" id="listSummary"></span><span class="chev">▾</span></div>
+  <div class="sec-body">
+    <div class="toggle3" id="listModeToggle">
+      <button data-mode="all">當月＋未結清</button>
+      <button data-mode="month">只看當月</button>
+      <button data-mode="unsettled">只看未結清</button>
+    </div>
+    <div class="row">
+      <div><label>搜尋</label><input id="searchInput" type="search" placeholder="備註／分類／公司"></div>
+      <div><label>依信用卡公司篩選</label><select id="filterCompany"><option value="">全部</option></select></div>
+    </div>
+    <div id="expenseList"></div>
+  </div>
+</section>
+
+<section data-sec="backup">
+  <div class="sec-head"><h2>資料備份</h2><span class="summary"></span><span class="chev">▾</span></div>
+  <div class="sec-body">
+    <p class="note" style="margin-top:0">資料只存在這台裝置的瀏覽器（localStorage），不會上傳。換手機或清除瀏覽器資料前，請先匯出備份。</p>
+    <button class="btn ghost" id="exportBtn">匯出 JSON 備份</button>
+    <label>匯入 JSON 備份（會覆蓋目前所有資料）</label>
+    <input id="importFile" type="file" accept="application/json,.json">
+  </div>
+</section>
+
+<footer>日常記帳（獨立版）・資料存於本機瀏覽器<br>建議定期匯出 JSON 備份</footer>
+<script>
+"use strict";
+/* 日常記帳（獨立版）— 資料只存 localStorage，無任何外部請求 */
+var LS_KEY = "expenseTracker.v1";
+var CATEGORIES = ["餐飲","交通","購物","娛樂","生活用品","醫療","其他"];
+var BANKS = ["國泰世華","玉山銀行","台新銀行","台北富邦","星展銀行","永豐銀行",
+  "中國信託","兆豐銀行","第一銀行","華南銀行","聯邦銀行","台中銀行"];
+var CUR_SYMBOL = {TWD:"NT$", JPY:"¥", USD:"US$"};
+
+function defaultState(){
+  return { expenses:[], cards:{}, recurring:[], budgets:{}, paidCycles:{},
+    settings:{ hideAmounts:false, listMode:"all", collapsed:{}, expandedBanks:{},
+      lastRates:{JPY:"", USD:""} } };
+}
+var state = loadState();
+function loadState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return defaultState();
+    var s = JSON.parse(raw), d = defaultState();
+    for(var k in d){ if(s[k] === undefined) s[k] = d[k]; }
+    for(var k2 in d.settings){ if(s.settings[k2] === undefined) s.settings[k2] = d.settings[k2]; }
+    return s;
+  }catch(e){ return defaultState(); }
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ---------- 日期工具 ---------- */
+function pad(n){ return (n<10?"0":"")+n; }
+function isoDate(y,m,d){ return y+"-"+pad(m)+"-"+pad(d); }
+function todayISO(){ var t=new Date(); return isoDate(t.getFullYear(), t.getMonth()+1, t.getDate()); }
+function parseISO(s){ var p=s.split("-"); return {y:+p[0], m:+p[1], d:+p[2]}; }
+function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+function clampISO(y,m,day){ return isoDate(y, m, Math.min(day, daysInMonth(y,m))); }
+function addMonths(y,m,n){ var t=(y*12+(m-1))+n; return {y:Math.floor(t/12), m:(t%12)+1}; }
+function monthKeyOf(iso){ return iso.slice(0,7); }
+function thisMonthKey(){ return todayISO().slice(0,7); }
+
+/* ---------- 金額 ---------- */
+function hidden(){ return !!state.settings.hideAmounts; }
+function fmt(n){ /* 台幣金額（受隱藏開關影響） */
+  if(hidden()) return "NT$ ••••";
+  return "NT$ " + Math.round(n).toLocaleString("zh-TW");
+}
+function fmtOrig(amount, currency){
+  if(hidden()) return CUR_SYMBOL[currency] + " ••••";
+  return CUR_SYMBOL[currency] + " " + Number(amount).toLocaleString("zh-TW",{maximumFractionDigits:2});
+}
+function calcTotal(amount, currency, rate, feeType, feeValue){
+  var base = currency==="TWD" ? amount : amount * (rate||0);
+  var fee = feeType==="percent" ? base * (feeValue||0)/100 : (feeValue||0);
+  return { base:base, fee:fee, total:Math.round(base+fee) };
+}
+function expTotal(e){ return calcTotal(+e.amount, e.currency, +e.rate, e.feeType, +e.feeValue).total; }
+function expFee(e){ return calcTotal(+e.amount, e.currency, +e.rate, e.feeType, +e.feeValue).fee; }
+
+/* ---------- 信用卡帳單期別 ---------- */
+/* 回傳 {unset} 或 {closingISO, paymentISO, key, paid, status}
+   status: open=未結帳, due=已結帳未繳, paid=已繳 */
+function cycleFor(e){
+  if(e.paymentMethod!=="信用卡" || !e.company) return null;
+  var s = state.cards[e.company];
+  if(!s || !s.closingDay || !s.paymentDay) return {unset:true, paid:false, status:"unset"};
+  var d = parseISO(e.date);
+  var close = clampISO(d.y, d.m, s.closingDay);
+  if(e.date > close){ var nx = addMonths(d.y, d.m, 1); close = clampISO(nx.y, nx.m, s.closingDay); }
+  var defer = e.deferCount||0;
+  if(defer>0){ var cp = parseISO(close), am = addMonths(cp.y, cp.m, defer);
+    close = clampISO(am.y, am.m, s.closingDay); }
+  var c = parseISO(close), py=c.y, pm=c.m;
+  if(s.paymentDay <= s.closingDay){ var pm2 = addMonths(py, pm, 1); py=pm2.y; pm=pm2.m; }
+  var payment = clampISO(py, pm, s.paymentDay);
+  var key = e.company + "|" + close;
+  var paid = !!state.paidCycles[key];
+  var status = paid ? "paid" : (todayISO() > close ? "due" : "open");
+  return { closingISO:close, paymentISO:payment, key:key, paid:paid, status:status };
+}
+function isUnsettled(e){ var c = cycleFor(e); return !!c && !c.paid; }
+
+/* ---------- 週期性支出自動產生 ---------- */
+function generateRecurring(){
+  var changed = false, today = todayISO(), curMK = thisMonthKey();
+  state.recurring.forEach(function(r){
+    if(!r.active) return; /* 暫停期間不補記 */
+    r.generated = r.generated || {};
+    var start = r.startMonth, end = r.endMonth || curMK;
+    if(end > curMK) end = curMK;
+    var sp = start.split("-"), y=+sp[0], m=+sp[1];
+    while(isoDate(y,m,1).slice(0,7) <= end){
+      var mk = y+"-"+pad(m);
+      if(mk >= start && !r.generated[mk]){
+        var due = clampISO(y, m, r.dayOfMonth);
+        if(due <= today){
+          var exp = { id:uid(), date:due, amount:+r.amount, currency:r.currency,
+            rate:r.currency==="TWD"?1:+r.rate, feeType:r.feeType, feeValue:+r.feeValue,
+            category:r.category, note:r.name, paymentMethod:r.paymentMethod,
+            company:r.paymentMethod==="信用卡" ? r.company : "",
+            deferCount:0, recurringId:r.id, recurringMonth:mk };
+          state.expenses.push(exp);
+          r.generated[mk] = exp.id;
+          changed = true;
+        }
+      }
+      var nx = addMonths(y, m, 1); y=nx.y; m=nx.m;
+    }
+  });
+  if(changed) save();
+  return changed;
+}
+
+/* ---------- 畫面狀態 ---------- */
+var viewMonth = thisMonthKey(); /* YYYY-MM */
+var editingExpenseId = null, editingRecurringId = null;
+function $(id){ return document.getElementById(id); }
+
+function fillSelect(sel, options, keep){
+  var cur = keep ? sel.value : "";
+  sel.innerHTML = options.map(function(o){
+    return '<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>'; }).join("");
+  if(cur) sel.value = cur;
+}
+function companyOptions(){
+  var known = {};
+  BANKS.forEach(function(b){ known[b]=1; });
+  Object.keys(state.cards).forEach(function(c){ known[c]=1; });
+  state.expenses.forEach(function(e){ if(e.company) known[e.company]=1; });
+  var list = Object.keys(known).sort(function(a,b){
+    var ia=BANKS.indexOf(a), ib=BANKS.indexOf(b);
+    if(ia>=0 && ib>=0) return ia-ib; if(ia>=0) return -1; if(ib>=0) return 1;
+    return a<b?-1:1; });
+  return list.map(function(c){ return {value:c,label:c}; })
+    .concat([{value:"__custom__",label:"其他（自訂）"}]);
+}
+function refreshFormOptions(){
+  var cats = CATEGORIES.map(function(c){ return {value:c,label:c}; });
+  fillSelect($("exCategory"), cats, true);
+  fillSelect($("rcCategory"), cats, true);
+  fillSelect($("exCompany"), companyOptions(), true);
+  fillSelect($("rcCompany"), companyOptions(), true);
+  var fc = $("filterCompany"), cur = fc.value;
+  fc.innerHTML = '<option value="">全部</option>' + companyOptions()
+    .filter(function(o){ return o.value!=="__custom__"; })
+    .map(function(o){ return '<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>'; }).join("");
+  fc.value = cur;
+}
+function companyFromForm(prefix){
+  var sel = $(prefix+"Company");
+  if(sel.value === "__custom__") return $(prefix+"CompanyCustom").value.trim();
+  return sel.value;
+}
+function syncCompanyUI(prefix){
+  var isCard = $(prefix+"Pay").value === "信用卡";
+  $(prefix+"CompanyWrap").classList.toggle("hidden", !isCard);
+  $(prefix+"CompanyCustomWrap").classList.toggle("hidden",
+    !(isCard && $(prefix+"Company").value === "__custom__"));
+}
+function syncCurrencyUI(prefix){
+  var cur = $(prefix+"Currency").value;
+  $(prefix+"RateWrap").classList.toggle("hidden", cur === "TWD");
+  if(cur !== "TWD" && !$(prefix+"Rate").value && state.settings.lastRates[cur])
+    $(prefix+"Rate").value = state.settings.lastRates[cur];
+}
+
+/* ---------- 記一筆 ---------- */
+function updatePreview(){
+  var amount = parseFloat($("exAmount").value)||0, cur = $("exCurrency").value;
+  var rate = cur==="TWD" ? 1 : (parseFloat($("exRate").value)||0);
+  var c = calcTotal(amount, cur, rate, $("exFeeType").value, parseFloat($("exFeeValue").value)||0);
+  $("exFeeLabel").textContent = $("exFeeType").value==="percent" ? "手續費 %" : "手續費（台幣）";
+  $("exPreview").innerHTML = "換算台幣 " + fmt(c.base) + " ＋ 手續費 " + fmt(c.fee) +
+    " ＝ <b>合計 " + fmt(c.total) + "</b>";
+  document.querySelectorAll("#feeChips .chip").forEach(function(ch){
+    ch.classList.toggle("on", $("exFeeType").value==="percent" &&
+      parseFloat(ch.dataset.v) === (parseFloat($("exFeeValue").value)||0));
+  });
+}
+function resetExpenseForm(){
+  editingExpenseId = null;
+  $("addTitle").textContent = "記一筆"; $("exSubmit").textContent = "記下來";
+  $("exCancel").classList.add("hidden");
+  $("exAmount").value=""; $("exNote").value=""; $("exDate").value=todayISO();
+  $("exFeeValue").value="0"; updatePreview();
+}
+function submitExpense(){
+  var amount = parseFloat($("exAmount").value);
+  if(!amount || amount<=0){ alert("請輸入大於 0 的金額"); return; }
+  var cur = $("exCurrency").value;
+  var rate = cur==="TWD" ? 1 : parseFloat($("exRate").value);
+  if(cur!=="TWD" && (!rate || rate<=0)){ alert("請輸入匯率"); return; }
+  var pay = $("exPay").value, company = pay==="信用卡" ? companyFromForm("ex") : "";
+  if(pay==="信用卡" && !company){ alert("請選擇或輸入信用卡公司"); return; }
+  if(cur!=="TWD") state.settings.lastRates[cur] = String(rate);
+  var data = { date:$("exDate").value||todayISO(), amount:amount, currency:cur, rate:rate,
+    feeType:$("exFeeType").value, feeValue:parseFloat($("exFeeValue").value)||0,
+    category:$("exCategory").value, note:$("exNote").value.trim(),
+    paymentMethod:pay, company:company };
+  if(editingExpenseId){
+    var e = state.expenses.find(function(x){ return x.id===editingExpenseId; });
+    if(e) Object.assign(e, data);
+  }else{
+    data.id = uid(); data.deferCount = 0;
+    state.expenses.push(data);
+  }
+  save(); resetExpenseForm(); renderAll();
+}
+function editExpense(id){
+  var e = state.expenses.find(function(x){ return x.id===id; });
+  if(!e) return;
+  editingExpenseId = id;
+  $("addTitle").textContent = "編輯這筆"; $("exSubmit").textContent = "儲存修改";
+  $("exCancel").classList.remove("hidden");
+  $("exAmount").value=e.amount; $("exCurrency").value=e.currency;
+  $("exRate").value=e.currency==="TWD"?"":e.rate;
+  $("exFeeType").value=e.feeType; $("exFeeValue").value=e.feeValue;
+  $("exCategory").value=e.category; $("exDate").value=e.date; $("exNote").value=e.note||"";
+  $("exPay").value=e.paymentMethod;
+  refreshFormOptions();
+  if(e.company){
+    var opts = Array.from($("exCompany").options).map(function(o){ return o.value; });
+    if(opts.indexOf(e.company)>=0) $("exCompany").value=e.company;
+    else { $("exCompany").value="__custom__"; $("exCompanyCustom").value=e.company; }
+  }
+  syncCurrencyUI("ex"); syncCompanyUI("ex"); updatePreview();
+  expandSection("add");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function deleteExpense(id){
+  var e = state.expenses.find(function(x){ return x.id===id; });
+  if(!e || !confirm("刪除這筆紀錄？")) return;
+  if(e.recurringId){
+    var r = state.recurring.find(function(x){ return x.id===e.recurringId; });
+    if(r){ r.generated = r.generated||{}; r.generated[e.recurringMonth] = "deleted"; }
+  }
+  state.expenses = state.expenses.filter(function(x){ return x.id!==id; });
+  if(editingExpenseId===id) resetExpenseForm();
+  save(); renderAll();
+}
+function deferExpense(id, delta){
+  var e = state.expenses.find(function(x){ return x.id===id; });
+  if(!e) return;
+  e.deferCount = Math.max(0, (e.deferCount||0)+delta);
+  save(); renderAll();
+}
+
+/* ---------- 統計與明細 ---------- */
+function monthExpenses(mk){ return state.expenses.filter(function(e){ return monthKeyOf(e.date)===mk; }); }
+function sumTWD(list){ return list.reduce(function(s,e){ return s+expTotal(e); }, 0); }
+function renderStats(){
+  var today = todayISO(), vp = viewMonth.split("-");
+  $("monthLabel").textContent = vp[0]+" 年 "+(+vp[1])+" 月";
+  $("statMonthLabel").textContent = viewMonth===thisMonthKey() ? "本月總計" : "該月總計";
+  $("statToday").textContent = fmt(sumTWD(state.expenses.filter(function(e){ return e.date===today; })));
+  var mTotal = sumTWD(monthExpenses(viewMonth));
+  $("statMonth").textContent = fmt(mTotal);
+  var days = viewMonth===thisMonthKey() ? new Date().getDate() : daysInMonth(+vp[0], +vp[1]);
+  $("statAvg").textContent = fmt(days ? mTotal/days : 0);
+  $("eyeBtn").textContent = hidden() ? "🙈" : "👁️";
+}
+function statusBadge(e){
+  var c = cycleFor(e);
+  if(!c) return "";
+  var defer = (e.deferCount||0)>0 ? ' <span class="badge defer">已延期到下期</span>' : "";
+  if(c.unset) return '<span class="badge open">未設定結帳日</span>'+defer;
+  if(c.status==="open") return '<span class="badge open">未結帳</span> 結帳 '+c.closingISO.slice(5)+
+    '・繳費 '+c.paymentISO.slice(5)+defer;
+  if(c.status==="due") return '<span class="badge due">已結帳未繳</span> 結帳 '+c.closingISO.slice(5)+
+    '・繳費 '+c.paymentISO.slice(5)+defer;
+  return '<span class="badge paid">已繳</span> 結帳 '+c.closingISO.slice(5)+defer;
+}
+function renderList(){
+  var mode = state.settings.listMode || "all";
+  document.querySelectorAll("#listModeToggle button").forEach(function(b){
+    b.classList.toggle("on", b.dataset.mode===mode); });
+  var q = $("searchInput").value.trim(), fc = $("filterCompany").value;
+  var list = state.expenses.filter(function(e){
+    var inMonth = monthKeyOf(e.date)===viewMonth, unsettled = isUnsettled(e);
+    if(mode==="month" && !inMonth) return false;
+    if(mode==="unsettled" && !unsettled) return false;
+    if(mode==="all" && !inMonth && !unsettled) return false;
+    if(fc && e.company!==fc) return false;
+    if(q && ((e.note||"")+" "+e.category+" "+(e.company||"")).indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){ return a.date<b.date?1:-1; });
+  $("listSummary").textContent = list.length+" 筆・"+fmt(sumTWD(list));
+  if(!list.length){ $("expenseList").innerHTML = '<div class="empty">沒有符合的紀錄</div>'; return; }
+  var html = "", lastDate = "";
+  list.forEach(function(e){
+    if(e.date!==lastDate){ lastDate=e.date;
+      html += '<div class="date-group">'+e.date+(e.date===todayISO()?"（今天）":"")+'</div>'; }
+    var orig = e.currency==="TWD" ? "" :
+      esc(fmtOrig(e.amount,e.currency))+" × "+(hidden()?"••":e.rate)+" ＋ 手續費 "+fmt(expFee(e))+"<br>";
+    var pay = e.paymentMethod + (e.company ? "・"+esc(e.company) : "");
+    var badge = statusBadge(e);
+    var deferBtns = "";
+    if(e.paymentMethod==="信用卡"){
+      deferBtns = '<button class="btn small ghost" data-act="defer" data-id="'+e.id+'">延期到下期</button>' +
+        ((e.deferCount||0)>0 ? '<button class="btn small ghost" data-act="undefer" data-id="'+e.id+'">取消延期</button>' : "");
+    }
+    html += '<div class="item"><div class="top"><span class="cat">'+esc(e.category)+'</span>' +
+      (e.note?'<span>'+esc(e.note)+'</span>':"") +
+      '<span class="amt">'+fmt(expTotal(e))+'</span></div>' +
+      '<div class="meta">'+orig+esc(pay)+(badge?"<br>"+badge:"")+'</div>' +
+      '<div class="ops">'+deferBtns+
+      '<button class="btn small ghost" data-act="edit" data-id="'+e.id+'">編輯</button>' +
+      '<button class="btn small danger" data-act="del" data-id="'+e.id+'">刪除</button></div></div>';
+  });
+  $("expenseList").innerHTML = html;
+}
+
+/* ---------- 信用卡繳費 ---------- */
+function cardCompanies(){
+  var set = {};
+  Object.keys(state.cards).forEach(function(c){ set[c]=1; });
+  state.expenses.forEach(function(e){ if(e.paymentMethod==="信用卡"&&e.company) set[e.company]=1; });
+  state.recurring.forEach(function(r){ if(r.paymentMethod==="信用卡"&&r.company) set[r.company]=1; });
+  return Object.keys(set);
+}
+function nextPaymentISO(s){
+  if(!s || !s.closingDay || !s.paymentDay) return null;
+  var t = parseISO(todayISO());
+  for(var i=0;i<3;i++){
+    var am = addMonths(t.y, t.m, i);
+    var close = clampISO(am.y, am.m, s.closingDay);
+    var c = parseISO(close), py=c.y, pm=c.m;
+    if(s.paymentDay <= s.closingDay){ var x=addMonths(py,pm,1); py=x.y; pm=x.m; }
+    var pay = clampISO(py, pm, s.paymentDay);
+    if(pay >= todayISO()) return pay;
+  }
+  return null;
+}
+function renderCards(){
+  var companies = cardCompanies();
+  var infos = companies.map(function(name){
+    var s = state.cards[name] || {};
+    var cycles = {}; /* key -> {closing,payment,paid,total,status} */
+    var feeSum = 0;
+    state.expenses.forEach(function(e){
+      if(e.paymentMethod!=="信用卡" || e.company!==name) return;
+      feeSum += expFee(e);
+      var c = cycleFor(e);
+      if(!c || c.unset) return;
+      if(!cycles[c.key]) cycles[c.key] = {key:c.key, closing:c.closingISO,
+        payment:c.paymentISO, paid:c.paid, status:c.status, total:0};
+      cycles[c.key].total += expTotal(e);
+    });
+    var cycleList = Object.values(cycles).sort(function(a,b){ return a.closing<b.closing?-1:1; });
+    var dueCycles = cycleList.filter(function(c){ return c.status==="due"; });
+    var dueTotal = dueCycles.reduce(function(s2,c){ return s2+c.total; },0);
+    var openTotal = cycleList.filter(function(c){ return c.status==="open"; })
+      .reduce(function(s2,c){ return s2+c.total; },0);
+    var nearestDue = dueCycles.length ? dueCycles[0].payment : null;
+    var overdue = nearestDue && nearestDue < todayISO();
+    return { name:name, settings:s, cycles:cycleList, dueTotal:dueTotal,
+      openTotal:openTotal, feeSum:feeSum, nearestDue:nearestDue, overdue:overdue,
+      nextPay: nextPaymentISO(s) };
+  }).sort(function(a,b){
+    function rank(x){ return x.overdue?0 : (x.dueTotal>0?1 : 2); }
+    if(rank(a)!==rank(b)) return rank(a)-rank(b);
+    var da = a.nearestDue || a.nextPay || "9999-99-99";
+    var db = b.nearestDue || b.nextPay || "9999-99-99";
+    return da<db?-1:1;
+  });
+  var totalDue = infos.reduce(function(s,i){ return s+i.dueTotal; },0);
+  $("cardsSummary").textContent = companies.length ? "待繳 "+fmt(totalDue) : "";
+  if(!companies.length){
+    $("cardsList").innerHTML = '<div class="empty">還沒有信用卡紀錄，記一筆信用卡消費後會出現在這裡</div>';
+    return;
+  }
+  $("cardsList").innerHTML = infos.map(function(info){
+    var expanded = !!state.settings.expandedBanks[info.name];
+    var s = info.settings;
+    var head = '<div class="bank-head" data-bank="'+esc(info.name)+'">' +
+      '<span class="name">'+esc(info.name)+'</span>' +
+      (info.overdue?'<span class="badge due">逾期</span>':"") +
+      '<span class="due"><div class="v">'+fmt(info.dueTotal)+'</div>' +
+      '<div class="d">'+(info.nearestDue ? "繳費日 "+info.nearestDue.slice(5) :
+        (info.nextPay ? "下次繳費 "+info.nextPay.slice(5) : "未設定結帳／繳費日"))+'</div></span>' +
+      '<span class="chev">'+(expanded?"▾":"▸")+'</span></div>';
+    if(!expanded) return '<div class="bank">'+head+'</div>';
+    var cycleRows = info.cycles.slice().reverse().map(function(c){
+      var badge = c.status==="paid" ? '<span class="badge paid">已繳</span>' :
+        c.status==="due" ? '<span class="badge due">已結帳未繳</span>' :
+        '<span class="badge open">未結帳</span>';
+      var btn = c.status==="paid" ?
+        '<button class="btn small ghost" data-act="unpay" data-key="'+esc(c.key)+'">標記回未繳</button>' :
+        c.status==="due" ?
+        '<button class="btn small" data-act="pay" data-key="'+esc(c.key)+'">標記已繳</button>' : "";
+      return '<div class="cycle"><span>'+c.closing.slice(5)+' 結帳・'+c.payment.slice(5)+' 繳費 '+badge+
+        '</span><span class="amt">'+fmt(c.total)+'</span>'+btn+'</div>';
+    }).join("");
+    var body = '<div class="bank-body">' +
+      '<div class="kv"><span>本期累積（未結帳）</span><b>'+fmt(info.openTotal)+'</b></div>' +
+      '<div class="kv"><span>待繳合計（已結帳未繳）</span><b>'+fmt(info.dueTotal)+'</b></div>' +
+      '<div class="kv"><span>累計手續費</span><b>'+fmt(info.feeSum)+'</b></div>' +
+      (cycleRows || '<p class="note">尚無帳單期別（請先設定結帳日與繳費日）</p>') +
+      '<div class="row"><div><label>結帳日（每月幾號）</label>' +
+      '<input type="number" min="1" max="31" data-set="closing" data-bank="'+esc(info.name)+'" value="'+(s.closingDay||"")+'"></div>' +
+      '<div><label>繳費日（每月幾號）</label>' +
+      '<input type="number" min="1" max="31" data-set="payment" data-bank="'+esc(info.name)+'" value="'+(s.paymentDay||"")+'"></div></div>' +
+      '<button class="btn small ghost" data-act="savesettings" data-bank="'+esc(info.name)+'" style="margin-top:10px">儲存設定</button>' +
+      '</div>';
+    return '<div class="bank">'+head+body+'</div>';
+  }).join("");
+}
+
+/* ---------- 週期性支出 ---------- */
+function resetRecurringForm(){
+  editingRecurringId = null;
+  $("rcFormTitle").textContent = "新增週期性支出"; $("rcSubmit").textContent = "新增週期性支出";
+  $("rcCancel").classList.add("hidden");
+  $("rcName").value=""; $("rcAmount").value=""; $("rcFeeValue").value="0";
+  $("rcDay").value="1"; $("rcStart").value=thisMonthKey();
+  $("rcEndType").value="long"; $("rcEndWrap").classList.add("hidden");
+}
+function submitRecurring(){
+  var name = $("rcName").value.trim(), amount = parseFloat($("rcAmount").value);
+  if(!name){ alert("請輸入名稱"); return; }
+  if(!amount || amount<=0){ alert("請輸入大於 0 的金額"); return; }
+  var cur = $("rcCurrency").value;
+  var rate = cur==="TWD" ? 1 : parseFloat($("rcRate").value);
+  if(cur!=="TWD" && (!rate || rate<=0)){ alert("請輸入匯率"); return; }
+  var pay = $("rcPay").value, company = pay==="信用卡" ? companyFromForm("rc") : "";
+  if(pay==="信用卡" && !company){ alert("請選擇或輸入信用卡公司"); return; }
+  if(cur!=="TWD") state.settings.lastRates[cur] = String(rate);
+  var data = { name:name, amount:amount, currency:cur, rate:rate,
+    feeType:$("rcFeeType").value, feeValue:parseFloat($("rcFeeValue").value)||0,
+    category:$("rcCategory").value, dayOfMonth:Math.min(31,Math.max(1,parseInt($("rcDay").value)||1)),
+    paymentMethod:pay, company:company, startMonth:$("rcStart").value||thisMonthKey(),
+    endMonth:$("rcEndType").value==="set" ? ($("rcEnd").value||null) : null };
+  if(editingRecurringId){
+    var r = state.recurring.find(function(x){ return x.id===editingRecurringId; });
+    if(r) Object.assign(r, data);
+  }else{
+    data.id = uid(); data.active = true; data.generated = {};
+    state.recurring.push(data);
+  }
+  save(); generateRecurring(); resetRecurringForm(); renderAll();
+}
+function editRecurring(id){
+  var r = state.recurring.find(function(x){ return x.id===id; });
+  if(!r) return;
+  editingRecurringId = id;
+  $("rcFormTitle").textContent = "編輯週期性支出"; $("rcSubmit").textContent = "儲存修改";
+  $("rcCancel").classList.remove("hidden");
+  $("rcName").value=r.name; $("rcAmount").value=r.amount; $("rcCurrency").value=r.currency;
+  $("rcRate").value=r.currency==="TWD"?"":r.rate;
+  $("rcFeeType").value=r.feeType; $("rcFeeValue").value=r.feeValue;
+  $("rcCategory").value=r.category; $("rcDay").value=r.dayOfMonth;
+  $("rcPay").value=r.paymentMethod; refreshFormOptions();
+  if(r.company){
+    var opts = Array.from($("rcCompany").options).map(function(o){ return o.value; });
+    if(opts.indexOf(r.company)>=0) $("rcCompany").value=r.company;
+    else { $("rcCompany").value="__custom__"; $("rcCompanyCustom").value=r.company; }
+  }
+  $("rcStart").value=r.startMonth;
+  $("rcEndType").value=r.endMonth?"set":"long";
+  $("rcEnd").value=r.endMonth||"";
+  $("rcEndWrap").classList.toggle("hidden", !r.endMonth);
+  syncCurrencyUI("rc"); syncCompanyUI("rc");
+  expandSection("recurring");
+}
+function renderRecurring(){
+  var monthly = state.recurring.filter(function(r){ return r.active; })
+    .reduce(function(s,r){ return s+calcTotal(+r.amount,r.currency,+r.rate,r.feeType,+r.feeValue).total; },0);
+  $("rcSummary").textContent = state.recurring.length ?
+    "每月固定 "+fmt(monthly) : "";
+  if(!state.recurring.length){
+    $("rcList").innerHTML = '<div class="empty">尚無週期性支出</div>'; return;
+  }
+  $("rcList").innerHTML = state.recurring.map(function(r){
+    var total = calcTotal(+r.amount,r.currency,+r.rate,r.feeType,+r.feeValue).total;
+    var next = "—";
+    if(r.active){
+      var t = parseISO(todayISO());
+      for(var i=0;i<14;i++){
+        var am = addMonths(t.y, t.m, i), mk = am.y+"-"+pad(am.m);
+        if(mk < r.startMonth) continue;
+        if(r.endMonth && mk > r.endMonth) break;
+        var due = clampISO(am.y, am.m, r.dayOfMonth);
+        if(due >= todayISO()){ next = due; break; }
+      }
+    }
+    return '<div class="item"><div class="top"><span class="cat">'+esc(r.name)+'</span>' +
+      (r.active?"":'<span class="badge open">已暫停</span>') +
+      '<span class="amt">'+fmt(total)+'</span></div>' +
+      '<div class="meta">'+esc(r.category)+'・每月 '+r.dayOfMonth+' 日・'+esc(r.paymentMethod)+
+      (r.company?"・"+esc(r.company):"")+'<br>'+r.startMonth+' 起'+
+      (r.endMonth?" 至 "+r.endMonth:"（長期）")+(r.active?"・下次 "+next:"")+'</div>' +
+      '<div class="ops">' +
+      '<button class="btn small ghost" data-act="rc-toggle" data-id="'+r.id+'">'+(r.active?"暫停":"恢復")+'</button>' +
+      '<button class="btn small ghost" data-act="rc-edit" data-id="'+r.id+'">編輯</button>' +
+      '<button class="btn small danger" data-act="rc-del" data-id="'+r.id+'">刪除</button></div></div>';
+  }).join("");
+}
+
+/* ---------- 分類與預算 ---------- */
+function renderBreakdown(){
+  var list = monthExpenses(viewMonth), total = sumTWD(list);
+  $("bdSummary").textContent = fmt(total);
+  var byCat = {};
+  list.forEach(function(e){ byCat[e.category] = (byCat[e.category]||0) + expTotal(e); });
+  var rows = Object.keys(byCat).sort(function(a,b){ return byCat[b]-byCat[a]; });
+  $("bdList").innerHTML = rows.length ? rows.map(function(cat){
+    var pct = total ? byCat[cat]/total*100 : 0;
+    return '<div class="bar-row"><div class="lab"><span>'+esc(cat)+'</span><span>'+
+      fmt(byCat[cat])+'（'+(hidden()?"••":pct.toFixed(1))+'%）</span></div>' +
+      '<div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
+  }).join("") : '<div class="empty">這個月還沒有紀錄</div>';
+  var budget = state.budgets[viewMonth];
+  $("budgetInput").value = budget || "";
+  if(budget){
+    var left = budget - total;
+    $("budgetInfo").classList.remove("hidden");
+    $("budgetInfo").innerHTML = "預算 "+fmt(budget)+"・已用 "+fmt(total)+
+      "（"+(hidden()?"••":(total/budget*100).toFixed(1))+"%）・"+
+      (left>=0 ? "還剩 "+fmt(left) : '<b style="color:var(--red)">超支 '+fmt(-left)+"</b>");
+  }else $("budgetInfo").classList.add("hidden");
+}
+
+/* ---------- 收合 ---------- */
+function expandSection(name){
+  state.settings.collapsed[name] = false; save(); applyCollapsed();
+}
+function applyCollapsed(){
+  document.querySelectorAll("section[data-sec]").forEach(function(sec){
+    sec.classList.toggle("collapsed", !!state.settings.collapsed[sec.dataset.sec]);
+  });
+}
+
+/* ---------- 匯出／匯入 ---------- */
+function exportData(){
+  var payload = { app:"expense-tracker", version:1,
+    exportedAt:new Date().toISOString(), data:state };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "expense-tracker-backup-" + todayISO() + ".json";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function importData(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(reader.result);
+      var data = parsed && parsed.data ? parsed.data : parsed;
+      if(!data || !Array.isArray(data.expenses)) throw new Error("格式不符");
+      if(!confirm("匯入將覆蓋目前所有資料，確定嗎？")) return;
+      var d = defaultState();
+      for(var k in d){ if(data[k]===undefined) data[k]=d[k]; }
+      for(var k2 in d.settings){ if(data.settings[k2]===undefined) data.settings[k2]=d.settings[k2]; }
+      state = data; save(); generateRecurring();
+      refreshFormOptions(); resetExpenseForm(); resetRecurringForm(); renderAll();
+      alert("匯入完成");
+    }catch(e){ alert("匯入失敗：檔案格式不正確"); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- 總渲染與事件 ---------- */
+function renderAll(){
+  renderStats(); renderCards(); renderRecurring(); renderBreakdown(); renderList();
+  applyCollapsed();
+}
+function init(){
+  generateRecurring();
+  refreshFormOptions();
+  $("feeChips").innerHTML = [0,1,1.5,2,3].map(function(v){
+    return '<button class="chip" data-v="'+v+'">'+v+'%</button>'; }).join("");
+  resetExpenseForm(); resetRecurringForm();
+  syncCurrencyUI("ex"); syncCompanyUI("ex"); syncCurrencyUI("rc"); syncCompanyUI("rc");
+  renderAll();
+
+  $("eyeBtn").addEventListener("click", function(){
+    state.settings.hideAmounts = !state.settings.hideAmounts; save(); renderAll(); updatePreview(); });
+  $("prevMonth").addEventListener("click", function(){
+    var p=viewMonth.split("-"), a=addMonths(+p[0],+p[1],-1);
+    viewMonth=a.y+"-"+pad(a.m); renderAll(); });
+  $("nextMonth").addEventListener("click", function(){
+    var p=viewMonth.split("-"), a=addMonths(+p[0],+p[1],1);
+    viewMonth=a.y+"-"+pad(a.m); renderAll(); });
+
+  document.querySelectorAll("section[data-sec] .sec-head").forEach(function(head){
+    head.addEventListener("click", function(){
+      var name = head.parentElement.dataset.sec;
+      state.settings.collapsed[name] = !state.settings.collapsed[name];
+      save(); applyCollapsed(); });
+  });
+
+  ["exAmount","exRate","exFeeValue"].forEach(function(id){
+    $(id).addEventListener("input", updatePreview); });
+  $("exCurrency").addEventListener("change", function(){ syncCurrencyUI("ex"); updatePreview(); });
+  $("exFeeType").addEventListener("change", updatePreview);
+  $("feeChips").addEventListener("click", function(ev){
+    var chip = ev.target.closest(".chip"); if(!chip) return;
+    $("exFeeType").value="percent"; $("exFeeValue").value=chip.dataset.v; updatePreview(); });
+  $("exPay").addEventListener("change", function(){ syncCompanyUI("ex"); });
+  $("exCompany").addEventListener("change", function(){ syncCompanyUI("ex"); });
+  $("exSubmit").addEventListener("click", submitExpense);
+  $("exCancel").addEventListener("click", resetExpenseForm);
+
+  $("rcCurrency").addEventListener("change", function(){ syncCurrencyUI("rc"); });
+  $("rcPay").addEventListener("change", function(){ syncCompanyUI("rc"); });
+  $("rcCompany").addEventListener("change", function(){ syncCompanyUI("rc"); });
+  $("rcEndType").addEventListener("change", function(){
+    $("rcEndWrap").classList.toggle("hidden", $("rcEndType").value!=="set"); });
+  $("rcSubmit").addEventListener("click", submitRecurring);
+  $("rcCancel").addEventListener("click", resetRecurringForm);
+
+  $("listModeToggle").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-mode]"); if(!b) return;
+    state.settings.listMode = b.dataset.mode; save(); renderList(); });
+  $("searchInput").addEventListener("input", renderList);
+  $("filterCompany").addEventListener("change", renderList);
+
+  $("budgetSave").addEventListener("click", function(){
+    var v = parseFloat($("budgetInput").value);
+    if(v>0) state.budgets[viewMonth]=v; else delete state.budgets[viewMonth];
+    save(); renderBreakdown(); });
+
+  $("exportBtn").addEventListener("click", exportData);
+  $("importFile").addEventListener("change", function(){
+    if(this.files[0]) importData(this.files[0]); this.value=""; });
+
+  document.body.addEventListener("click", function(ev){
+    var bankHead = ev.target.closest(".bank-head");
+    if(bankHead && !ev.target.closest("button") && !ev.target.closest("input")){
+      var name = bankHead.dataset.bank;
+      state.settings.expandedBanks[name] = !state.settings.expandedBanks[name];
+      save(); renderCards(); return;
+    }
+    var btn = ev.target.closest("button[data-act]"); if(!btn) return;
+    var act = btn.dataset.act, id = btn.dataset.id;
+    if(act==="edit") editExpense(id);
+    else if(act==="del") deleteExpense(id);
+    else if(act==="defer") deferExpense(id, 1);
+    else if(act==="undefer") deferExpense(id, -1);
+    else if(act==="pay"){ state.paidCycles[btn.dataset.key]=true; save(); renderAll(); }
+    else if(act==="unpay"){ delete state.paidCycles[btn.dataset.key]; save(); renderAll(); }
+    else if(act==="savesettings"){
+      var bank = btn.dataset.bank;
+      var closing = parseInt(document.querySelector(
+        'input[data-set="closing"][data-bank="'+CSS.escape(bank)+'"]').value);
+      var payment = parseInt(document.querySelector(
+        'input[data-set="payment"][data-bank="'+CSS.escape(bank)+'"]').value);
+      if(!(closing>=1&&closing<=31)||!(payment>=1&&payment<=31)){
+        alert("結帳日與繳費日請填 1–31"); return; }
+      state.cards[bank] = {closingDay:closing, paymentDay:payment};
+      save(); renderAll(); alert("已儲存 "+bank+" 設定");
+    }
+    else if(act==="rc-toggle"){
+      var r = state.recurring.find(function(x){ return x.id===id; });
+      if(r){
+        r.active = !r.active;
+        if(r.active){ /* 恢復時不補記暫停期間的月份 */
+          r.generated = r.generated||{};
+          var sp=r.startMonth.split("-"), y=+sp[0], m=+sp[1], cur=thisMonthKey();
+          while(y+"-"+pad(m) < cur){
+            var mk=y+"-"+pad(m);
+            if(mk>=r.startMonth && !r.generated[mk]) r.generated[mk]="skipped";
+            var nx=addMonths(y,m,1); y=nx.y; m=nx.m;
+          }
+        }
+        save(); generateRecurring(); renderAll();
+      }
+    }
+    else if(act==="rc-edit") editRecurring(id);
+    else if(act==="rc-del"){
+      if(confirm("刪除這個週期性支出？已產生的明細會保留。")){
+        state.recurring = state.recurring.filter(function(x){ return x.id!==id; });
+        save(); renderAll();
+      }
+    }
+  });
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
